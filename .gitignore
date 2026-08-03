@@ -1,3 +1,7 @@
 .local/
 __pycache__/
 *.pyc
+/target
+/.anchor
+/test-ledger
+*.log
