@@ -1,0 +1,22 @@
+id	phase	expected	assertion
+create_valid	create	pass	state and custody are initialized atomically
+create_duplicate	create	fail	existing PDA cannot be reinitialized
+create_zero_amount	create	fail	zero-value vault is rejected
+create_past_deadline	create	fail	deadline must be in the future at creation
+create_overflow_deadline	create	fail	timestamp conversion cannot wrap
+release_one_second_early	release	fail	vault and recipient balances are unchanged
+release_at_deadline	release	pass	boundary uses now greater-than-or-equal unlock_at
+release_by_depositor	release	pass	depositor can trigger fixed-recipient payout
+release_by_recipient	release	pass	recipient can trigger payout
+release_by_third_party	release	pass	unrelated signer can trigger fixed-recipient payout
+release_wrong_recipient	release	fail	destination substitution is rejected
+release_wrong_vault	release	fail	PDA seed or owner mismatch is rejected
+release_wrong_clock	release	fail	fake clock account is rejected
+release_wrong_system_program	release	fail	program substitution is rejected
+release_missing_signer	release	fail	transaction caller requirements are enforced
+release_replay	release	fail	second release cannot move value
+release_after_close_recreate	release	fail	closed address cannot be abused to replay old state
+failed_release_atomicity	release	fail	failure changes no vault state or value recipient balance
+unsolicited_lamports	balance_policy	policy	behavior matches documented recorded-principal or whole-balance policy
+concurrent_release	release	one_pass	exactly one of two competing releases moves value
+rpc_client_time_spoof	release	fail	client-supplied time cannot authorize release
