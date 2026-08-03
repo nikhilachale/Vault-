@@ -1,7 +1,12 @@
+.anchor/
+target/
+test-ledger/
+node_modules/
+dist/
+.DS_Store
+*.tsbuildinfo
+.next
+.env*.local
 .local/
 __pycache__/
 *.pyc
-/target
-/.anchor
-/test-ledger
-*.log
