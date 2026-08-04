@@ -10,6 +10,9 @@ name = "vault"
 
 [features]
 default = []
+anchor-debug = []
+custom-heap = []
+custom-panic = []
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []
@@ -24,3 +27,9 @@ anchor-spl = { version = "0.32.1", features = ["token_2022"] }
 solana-program-test = "=2.3.13"
 solana-sdk = "2.3.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
+
+[lints.clippy]
+too_many_arguments = "allow"

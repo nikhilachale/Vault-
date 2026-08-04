@@ -1,0 +1,25 @@
+{
+  "name": "vault-v0-inactivity-lifecycle",
+  "states": [
+    "Active",
+    "Grace",
+    "Claimed",
+    "Cancelled"
+  ],
+  "instructions": [
+    "check_in",
+    "start_activation",
+    "cancel_activation",
+    "claim"
+  ],
+  "invariants": [
+    "check-in is owner-authorized and resets the inactivity timer",
+    "any signed caller may start activation after inactivity elapses",
+    "activation starts a grace period measured from the on-chain clock",
+    "the owner may cancel activation during grace and reset the timer",
+    "only the stored beneficiary may claim at or after the grace boundary",
+    "claimed assets cannot be claimed or recovered a second time",
+    "all authorization time comes from the on-chain Clock sysvar",
+    "schedule arithmetic is checked"
+  ]
+}
