@@ -58,10 +58,12 @@ cross-file assertions in this branch live in `quality/v0-lifecycle.json`.
 - Node 22.23.1 and npm (`npm ci` must be used)
 - Python 3.12 for the hosted docs/lifecycle job (the scripts also support the
   repository's current Python 3.9 baseline)
-- Anchor CLI 0.32.1 for IDL generation
+- Anchor crates 0.32.1 from the locked Rust workspace for IDL generation
 - Solana CLI 2.3.0 with `cargo-build-sbf` for the current SBF-backed tests
 
-Install the Anchor/Solana pair using the official versioned instructions, then
-run `anchor idl build > /tmp/vault.json`, inspect it, and replace
-`packages/sdk/idl/vault.json`, then run `npm run generate -w @vault/sdk`. Do not
-substitute an IDL produced by a different Anchor version.
+Run `npm run quality:idl` to generate the interface from Anchor's `idl-build`
+markers and compare the SDK JSON and TypeScript artifacts. To intentionally
+refresh them, pipe the pinned library test output through
+`packages/sdk/scripts/capture-anchor-idl.mjs` as the quality script does, then
+run `npm run generate -w @vault/sdk`. Do not substitute output produced by a
+different Anchor crate version.

@@ -12,21 +12,35 @@ trap 'rm -f "$generated"' EXIT
   printf 'IDL setup error: canonical IDL is missing: %s\n' "$canonical" >&2
   exit 2
 }
-command -v anchor >/dev/null 2>&1 || {
-  printf 'IDL setup error: Anchor CLI 0.32.1 is required (see docs/quality-gates.md)\n' >&2
+command -v cargo >/dev/null 2>&1 || {
+  printf 'IDL setup error: Cargo with Rust 1.89.0 is required (see docs/quality-gates.md)\n' >&2
+  exit 2
+}
+command -v rustc >/dev/null 2>&1 || {
+  printf 'IDL setup error: rustc 1.89.0 is required (see docs/quality-gates.md)\n' >&2
+  exit 2
+}
+command -v node >/dev/null 2>&1 || {
+  printf 'IDL setup error: Node 22.23.1 is required (see docs/quality-gates.md)\n' >&2
   exit 2
 }
 
-actual_version="$(anchor --version)"
-[[ "$actual_version" == *"0.32.1"* ]] || {
-  printf 'IDL setup error: expected Anchor CLI 0.32.1, got %s\n' "$actual_version" >&2
+rust_version="$(rustc --version)"
+[[ "$rust_version" == *"1.89.0"* ]] || {
+  printf 'IDL setup error: expected Rust 1.89.0, got %s\n' "$rust_version" >&2
+  exit 2
+}
+node_version="$(node --version)"
+[[ "$node_version" == "v22.23.1" ]] || {
+  printf 'IDL setup error: expected Node v22.23.1, got %s\n' "$node_version" >&2
   exit 2
 }
 
-anchor idl build > "$generated"
+cargo test -p vault --lib --features idl-build --locked -- --show-output \
+  | node packages/sdk/scripts/capture-anchor-idl.mjs "$generated"
 
 [[ -s "$generated" ]] || {
-  printf 'IDL generation error: Anchor did not create %s\n' "$generated" >&2
+  printf 'IDL generation error: Anchor idl-build did not create %s\n' "$generated" >&2
   exit 1
 }
 
@@ -43,7 +57,7 @@ with actual_path.open(encoding="utf-8") as handle:
 
 if expected != actual:
     print(
-        "IDL drift detected: regenerate packages/sdk/idl/vault.json with Anchor CLI 0.32.1",
+        "IDL drift detected: regenerate packages/sdk/idl/vault.json with Anchor crates 0.32.1",
         file=sys.stderr,
     )
     raise SystemExit(1)
