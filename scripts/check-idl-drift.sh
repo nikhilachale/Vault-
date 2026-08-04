@@ -41,9 +41,6 @@ with expected_path.open(encoding="utf-8") as handle:
 with actual_path.open(encoding="utf-8") as handle:
     actual = json.load(handle)
 
-for document in (expected, actual):
-    document.setdefault("constants", [])
-
 if expected != actual:
     print(
         "IDL drift detected: regenerate packages/sdk/idl/vault.json with Anchor CLI 0.32.1",
@@ -53,7 +50,7 @@ if expected != actual:
 print(f"generated IDL matches {expected_path}")
 PY
 
-npm run generate -w @vault/sdk
+node packages/sdk/scripts/generate-client.mjs "$generated"
 if ! git diff --quiet -- \
   packages/sdk/idl/vault.json \
   packages/sdk/src/generated/idl.ts \

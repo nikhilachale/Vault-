@@ -949,7 +949,6 @@ export const VAULT_IDL = {
       }
     }
   ],
-  "constants": [],
   "events": [
     {
       "discriminator": [
