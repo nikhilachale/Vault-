@@ -42,8 +42,8 @@ instruction authorities, state requirements, and custody rules.
 ## Product prototype
 
 The Next.js prototype is in `apps/web`; protocol-facing types and builders are
-in `packages/sdk`. They are prototypes and are not the canonical contract. The
-program and `docs/architecture.md` define Vault V0 behavior.
+in `packages/sdk` and are generated from the Anchor IDL. The program and
+`docs/architecture.md` remain the canonical definition of Vault V0 behavior.
 
 ```bash
 npm install
