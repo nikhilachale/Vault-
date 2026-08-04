@@ -7,10 +7,10 @@ The web app connects to an injected Solana wallet (Phantom-compatible), keeps cl
 Phase 4 expects `@vault/sdk` to export:
 
 ```ts
-createVaultClient({ rpcUrl, programId, commitment: "confirmed", wallet })
+createVaultWebClient({ rpcUrl, programId, commitment: "confirmed", wallet })
 ```
 
-The returned client must implement the `VaultSdkClient` interface in `lib/sdk-adapter.ts`:
+This is intentionally distinct from Phase 3's unsigned `createVaultClient(connection)` factory. The returned connected client must implement the `VaultSdkClient` interface in `lib/sdk-adapter.ts`:
 
 - `discoverVaults({ wallet, includeHistory: true })`, returning exact decoded vaults plus a chain-derived Unix timestamp and SDK-derived `activationEligibleAt`, `claimableAt`, and `effectiveStatus`;
 - atomic `createAndDepositSol`;

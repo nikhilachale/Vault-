@@ -38,14 +38,14 @@ type ClientFactory = (args: { rpcUrl: string; programId: string; commitment: "co
 function clientFactory(): ClientFactory | null {
   // Keep this lookup opaque to the bundler while Phase 3 is concurrent. A direct
   // property access causes webpack to warn that today's baseline lacks the export.
-  const exportName = ["create", "Vault", "Client"].join("");
+  const exportName = ["create", "Vault", "Web", "Client"].join("");
   const candidate = (sdkModule as unknown as Record<string, unknown>)[exportName];
   return typeof candidate === "function" ? candidate as ClientFactory : null;
 }
 
 export class SdkUnavailableError extends Error {
   constructor() {
-    super("The installed @vault/sdk does not include the on-chain client yet. Merge the Phase 3 client implementation, then rebuild the web app.");
+    super("The installed @vault/sdk does not include the connected web client yet. Add the documented createVaultWebClient adapter, then rebuild the web app.");
     this.name = "SdkUnavailableError";
   }
 }
