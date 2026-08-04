@@ -16,7 +16,7 @@ release.
 | SDK | `npm run test -w @vault/sdk`, typecheck, and build | SDK behavior, types, or package output regressed. |
 | Web | SDK build, then web typecheck and production build | The application does not compile as a production consumer. |
 | Docs/lifecycle | `npm run quality` | Program metadata, canonical lifecycle contract, docs, fixtures, or safe demo checks disagree. |
-| Generated IDL | `npm run quality:idl` | The committed `idl/vault.json` differs from Anchor's generated interface. |
+| Generated IDL | `npm run quality:idl` | The SDK's canonical JSON or generated TypeScript differs from Anchor's interface. |
 
 The program manifest carries Anchor's standard `custom-heap`, `custom-panic`,
 `anchor-debug`, and Solana target cfg declarations so macro-generated code is
@@ -63,5 +63,5 @@ cross-file assertions in this branch live in `quality/v0-lifecycle.json`.
 
 Install the Anchor/Solana pair using the official versioned instructions, then
 run `anchor idl build > /tmp/vault.json`, inspect it, and replace
-`idl/vault.json`. Do not substitute an IDL produced by a different Anchor
-version.
+`packages/sdk/idl/vault.json`, then run `npm run generate -w @vault/sdk`. Do not
+substitute an IDL produced by a different Anchor version.

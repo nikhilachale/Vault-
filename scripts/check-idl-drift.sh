@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-canonical="idl/vault.json"
+canonical="packages/sdk/idl/vault.json"
 generated="$(mktemp "${TMPDIR:-/tmp}/vault-idl.XXXXXX")"
 trap 'rm -f "$generated"' EXIT
 
@@ -41,11 +41,23 @@ with expected_path.open(encoding="utf-8") as handle:
 with actual_path.open(encoding="utf-8") as handle:
     actual = json.load(handle)
 
+for document in (expected, actual):
+    document.setdefault("constants", [])
+
 if expected != actual:
     print(
-        "IDL drift detected: regenerate idl/vault.json with Anchor CLI 0.32.1",
+        "IDL drift detected: regenerate packages/sdk/idl/vault.json with Anchor CLI 0.32.1",
         file=sys.stderr,
     )
     raise SystemExit(1)
 print(f"generated IDL matches {expected_path}")
 PY
+
+npm run generate -w @vault/sdk
+if ! git diff --quiet -- \
+  packages/sdk/idl/vault.json \
+  packages/sdk/src/generated/idl.ts \
+  packages/sdk/src/generated/vault.ts; then
+  printf 'generated SDK IDL drift detected: run npm run generate -w @vault/sdk and commit the results\n' >&2
+  exit 1
+fi
