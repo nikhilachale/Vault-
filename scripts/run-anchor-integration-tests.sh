@@ -13,31 +13,67 @@ print("true" if "test:anchor" in scripts else "false")
 PY
 } 2>/dev/null)"
 
-has_test_files=false
+has_anchor_test_files=false
 if find tests -type f \( -name '*.ts' -o -name '*.js' -o -name '*.rs' \) -print -quit 2>/dev/null | grep -q .; then
-  has_test_files=true
+  has_anchor_test_files=true
 fi
 
-supported=false
-if [[ "$has_root_script" == true || "$has_test_files" == true ]]; then
-  supported=true
+has_rust_sbf_tests=false
+if find programs -path '*/tests/*.rs' -type f -print -quit 2>/dev/null | grep -q .; then
+  has_rust_sbf_tests=true
+fi
+
+mode=unavailable
+if [[ "$has_root_script" == true || "$has_anchor_test_files" == true ]]; then
+  mode=anchor
+elif [[ "$has_rust_sbf_tests" == true ]]; then
+  mode=rust-sbf
 fi
 
 if [[ "${1:-}" == "--probe" ]]; then
   if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-    printf 'supported=%s\n' "$supported" >> "$GITHUB_OUTPUT"
+    printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
+    if [[ "$mode" == unavailable ]]; then
+      printf 'supported=false\n' >> "$GITHUB_OUTPUT"
+    else
+      printf 'supported=true\n' >> "$GITHUB_OUTPUT"
+    fi
   fi
-  if [[ "$supported" == true ]]; then
+  if [[ "$mode" == rust-sbf ]]; then
+    printf 'SBF-backed Rust ProgramTest integration suite detected\n'
+  elif [[ "$mode" == anchor ]]; then
     printf 'Anchor/local-validator integration suite detected\n'
   else
-    printf 'Anchor/local-validator integration suite is not configured; this is not release evidence. See docs/quality-gates.md.\n'
+    printf 'Validator-backed integration suite is not configured; this is not release evidence. See docs/quality-gates.md.\n'
   fi
   exit 0
 fi
 
-if [[ "$supported" != true ]]; then
-  printf 'Anchor/local-validator integration suite is not configured; this is not release evidence. See docs/quality-gates.md.\n' >&2
+if [[ "$mode" == unavailable ]]; then
+  printf 'Validator-backed integration suite is not configured; this is not release evidence. See docs/quality-gates.md.\n' >&2
   exit 2
+fi
+
+if [[ "$mode" == rust-sbf ]]; then
+  command -v cargo-build-sbf >/dev/null 2>&1 || {
+    printf 'integration setup error: Solana CLI 2.3.0 with cargo-build-sbf is required\n' >&2
+    exit 2
+  }
+
+  found_manifest=false
+  for manifest in programs/*/Cargo.toml; do
+    program_dir="${manifest%/Cargo.toml}"
+    if find "$program_dir/tests" -type f -name '*.rs' -print -quit 2>/dev/null | grep -q .; then
+      found_manifest=true
+      cargo build-sbf --manifest-path "$manifest" -- --locked
+    fi
+  done
+  if [[ "$found_manifest" != true ]]; then
+    printf 'integration setup error: no program manifest matched the detected Rust tests\n' >&2
+    exit 2
+  fi
+  cargo test --workspace --tests --locked
+  exit 0
 fi
 
 command -v anchor >/dev/null 2>&1 || {

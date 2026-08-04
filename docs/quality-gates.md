@@ -11,7 +11,8 @@ release.
 | --- | --- | --- |
 | Rust formatting | `cargo fmt --all -- --check` | Source is not rustfmt-clean. |
 | Rust lint | `cargo clippy --workspace --all-targets --locked -- -D warnings` | Program or test code has a denied Clippy warning. |
-| Rust unit tests | `cargo test --workspace --locked` | A Rust unit/invariant test failed. |
+| Rust unit tests | `cargo test --workspace --lib --locked` | A Rust unit/invariant test failed. |
+| Validator-backed program integration | `npm run quality:integration` | An SBF build or validator-backed lifecycle/security scenario failed. |
 | SDK | `npm run test -w @vault/sdk`, typecheck, and build | SDK behavior, types, or package output regressed. |
 | Web | SDK build, then web typecheck and production build | The application does not compile as a production consumer. |
 | Docs/lifecycle | `npm run quality` | Program metadata, canonical lifecycle contract, docs, fixtures, or safe demo checks disagree. |
@@ -30,18 +31,20 @@ not be waived as a product pass.
 
 ## Validator-backed integration status
 
-The common V0 baseline does not yet contain an Anchor/local-validator adapter
-or a `tests/` suite. `scripts/run-anchor-integration-tests.sh --probe` reports
-that gap explicitly in CI. A green capability result only confirms that the gap
-was detected; it is **not validator-backed release evidence** and must not be
-represented as an integration-test pass.
+`programs/vault/tests/phase2_validator.rs` executes the compiled
+`target/deploy/vault.so` through `solana-program-test`. The integration job
+builds that artifact with Solana 2.3.0's `cargo-build-sbf`, then runs every Rust
+integration target. These SBF-backed tests are hard release evidence; build or
+test failures fail CI.
 
-Once a suite is added, expose it as the root `test:anchor` script (preferred) or
-commit it under `tests/`. The CI capability job then installs Anchor 0.32.1 and
-Solana 2.3.0 and runs it. Missing tools, validator startup failures, skipped or
-missing lifecycle scenario IDs, and test failures are hard failures. Every row
-in `test-support/lifecycle-cases.tsv` must eventually have adapter-backed local
-validator evidence before a release claim.
+`scripts/run-anchor-integration-tests.sh --probe` also recognizes a root
+`test:anchor` script or an Anchor adapter under `tests/`. That mode installs
+Anchor 0.32.1, Solana 2.3.0, and the pinned Node dependencies before running the
+suite. If neither mode exists, the job records the gap explicitly. A green
+capability result in that unavailable state is **not validator-backed release
+evidence** and must not be represented as an integration-test pass. Missing
+tools, validator startup failures, skipped or missing lifecycle scenario IDs,
+and test failures are hard failures.
 
 The inherited fixed-deadline Python model predates the canonical inactivity →
 permissionless activation → grace → beneficiary-only claim lifecycle. CI does
@@ -56,7 +59,7 @@ cross-file assertions in this branch live in `quality/v0-lifecycle.json`.
 - Python 3.12 for the hosted docs/lifecycle job (the scripts also support the
   repository's current Python 3.9 baseline)
 - Anchor CLI 0.32.1 for IDL generation
-- Solana CLI 2.3.0 when validator-backed tests are present
+- Solana CLI 2.3.0 with `cargo-build-sbf` for the current SBF-backed tests
 
 Install the Anchor/Solana pair using the official versioned instructions, then
 run `anchor idl build > /tmp/vault.json`, inspect it, and replace

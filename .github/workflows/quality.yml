@@ -31,7 +31,7 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Run Rust unit tests
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --lib --locked
 
   sdk:
     name: SDK tests, typecheck, and build
@@ -97,7 +97,7 @@ jobs:
         run: bash scripts/check-idl-drift.sh
 
   anchor-integration:
-    name: Anchor integration capability (not release evidence when unavailable)
+    name: Validator-backed program integration
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -116,20 +116,20 @@ jobs:
           sh -c "$(curl -sSfL https://release.anza.xyz/v2.3.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - name: Install Anchor version manager
-        if: steps.integration.outputs.supported == 'true'
+        if: steps.integration.outputs.mode == 'anchor'
         run: cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 avm --locked --force
       - name: Install pinned Anchor CLI
-        if: steps.integration.outputs.supported == 'true'
+        if: steps.integration.outputs.mode == 'anchor'
         run: |
           avm install 0.32.1
           avm use 0.32.1
       - uses: actions/setup-node@v4
-        if: steps.integration.outputs.supported == 'true'
+        if: steps.integration.outputs.mode == 'anchor'
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Install JavaScript dependencies
-        if: steps.integration.outputs.supported == 'true'
+        if: steps.integration.outputs.mode == 'anchor'
         run: npm ci
       - name: Run validator-backed suite
         if: steps.integration.outputs.supported == 'true'
