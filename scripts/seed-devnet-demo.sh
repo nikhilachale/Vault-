@@ -28,36 +28,45 @@ ensure_keypair() {
   chmod 600 "$path"
 }
 
-payer="$demo_dir/payer.json"
-recipient="$demo_dir/recipient.json"
-caller="$demo_dir/caller.json"
-ensure_keypair "$payer"
-ensure_keypair "$recipient"
-ensure_keypair "$caller"
+owner="$demo_dir/owner.json"
+beneficiary="$demo_dir/beneficiary.json"
+starter="$demo_dir/starter.json"
+ensure_keypair "$owner"
+ensure_keypair "$beneficiary"
+ensure_keypair "$starter"
 
-payer_pubkey="$(solana-keygen pubkey "$payer")"
-recipient_pubkey="$(solana-keygen pubkey "$recipient")"
-caller_pubkey="$(solana-keygen pubkey "$caller")"
+owner_pubkey="$(solana-keygen pubkey "$owner")"
+beneficiary_pubkey="$(solana-keygen pubkey "$beneficiary")"
+starter_pubkey="$(solana-keygen pubkey "$starter")"
 
-balance="$(solana balance --url "$SOLANA_URL" "$payer_pubkey" --lamports | tr -cd '0-9')"
+balance="$(solana balance --url "$SOLANA_URL" "$owner_pubkey" --lamports | tr -cd '0-9')"
 if (( balance < 200000000 )); then
-  solana airdrop 1 "$payer_pubkey" --url "$SOLANA_URL" >/dev/null || die "airdrop failed; fund devnet payer manually"
+  solana airdrop 1 "$owner_pubkey" --url "$SOLANA_URL" >/dev/null || die "airdrop failed; fund devnet owner manually"
 fi
 
-unlock_at="$(( $(date +%s) + ${VAULT_DEMO_DELAY_SECONDS:-120} ))"
-create_json="$($VAULT_ADAPTER create --rpc "$SOLANA_URL" --program-id "$VAULT_PROGRAM_ID" \
-  --payer "$payer" --recipient "$recipient_pubkey" --amount-lamports "${VAULT_DEMO_LAMPORTS:-10000000}" \
-  --unlock-at "$unlock_at" --json)"
-vault="$(jq -er '.vault' <<<"$create_json")"
-signature="$(jq -er '.signature' <<<"$create_json")"
+inactivity_period="${VAULT_DEMO_INACTIVITY_SECONDS:-120}"
+grace_period="${VAULT_DEMO_GRACE_SECONDS:-60}"
+vault_nonce="${VAULT_DEMO_NONCE:-$(date +%s)}"
+setup_json="$($VAULT_ADAPTER create-and-deposit --rpc "$SOLANA_URL" --program-id "$VAULT_PROGRAM_ID" \
+  --owner "$owner" --beneficiary "$beneficiary_pubkey" --asset sol \
+  --amount "${VAULT_DEMO_LAMPORTS:-10000000}" --vault-nonce "$vault_nonce" \
+  --inactivity-period "$inactivity_period" --grace-period "$grace_period" --json)"
+jq -e '.instruction_names == ["create_vault", "deposit"]' <<<"$setup_json" >/dev/null || \
+  die "adapter did not report create_vault and deposit in one transaction"
+vault="$(jq -er '.vault' <<<"$setup_json")"
+signature="$(jq -er '.signature' <<<"$setup_json")"
+last_check_in="$(jq -er '.last_check_in' <<<"$setup_json")"
+activation_eligible_at="$(( last_check_in + inactivity_period ))"
 
 jq -n \
   --arg cluster "$SOLANA_URL" --arg program_id "$VAULT_PROGRAM_ID" \
-  --arg vault "$vault" --arg depositor "$payer_pubkey" \
-  --arg recipient "$recipient_pubkey" --arg caller "$caller_pubkey" \
-  --arg create_signature "$signature" --argjson unlock_at "$unlock_at" \
-  '{cluster:$cluster,program_id:$program_id,vault:$vault,depositor:$depositor,recipient:$recipient,caller:$caller,unlock_at:$unlock_at,create_signature:$create_signature}' \
+  --arg vault "$vault" --arg owner "$owner_pubkey" \
+  --arg beneficiary "$beneficiary_pubkey" --arg starter "$starter_pubkey" \
+  --arg setup_signature "$signature" --argjson last_check_in "$last_check_in" \
+  --argjson inactivity_period "$inactivity_period" --argjson grace_period "$grace_period" \
+  --argjson activation_eligible_at "$activation_eligible_at" \
+  '{cluster:$cluster,program_id:$program_id,vault:$vault,owner:$owner,beneficiary:$beneficiary,starter:$starter,last_check_in:$last_check_in,inactivity_period:$inactivity_period,grace_period:$grace_period,activation_eligible_at:$activation_eligible_at,setup_signature:$setup_signature,instruction_names:["create_vault","deposit"]}' \
   > "$demo_dir/manifest.json"
 
-printf 'Seeded devnet vault %s\nManifest: %s\nUnlock Unix time: %s\n' "$vault" "$demo_dir/manifest.json" "$unlock_at"
-printf 'Caller keypair (devnet only): %s\n' "$caller"
+printf 'Seeded Vault V0 devnet vault %s\nManifest: %s\nActivation eligible at Unix time: %s\n' "$vault" "$demo_dir/manifest.json" "$activation_eligible_at"
+printf 'Unrelated starter keypair (devnet only): %s\n' "$starter"

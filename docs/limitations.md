@@ -1,38 +1,68 @@
-# V0 limitations and non-claims
+# Vault V0 limitations and non-claims
 
-The repository currently provides an integration contract and support tooling,
-not evidence of a deployed vault program.
+Vault V0 is an early, transparent custody program. Repository source and model
+tests are not evidence that a particular binary is deployed, verified, audited,
+immutable, or safe for production value.
 
-## Known limitations
+## Lifecycle and availability
 
-- Program address, PDA seeds, account sizes, fees, rent behavior, and final IDL
-  names remain implementation inputs.
-- The balance policy for unsolicited lamports must be selected by the program
-  implementation.
-- Solana cluster time is approximate and slot-driven. A deadline is not a
-  real-time scheduler; release still needs a submitted transaction.
-- Permissionless triggering improves availability but does not guarantee it.
-  Congestion, RPC failure, depleted fee payers, or program bugs can delay release.
-- V0 has no cancellation, recipient rotation, partial withdrawal, recurring
-  deposits, batching, keeper service, or upgrade-governance policy.
-- Public SOL transfers reveal accounts and values. UI masking is not privacy.
-- Transaction fees and rent can make tiny deposits uneconomic.
-- Devnet is resettable and valueless. Its behavior is useful for integration
-  testing, not a production security claim.
-- Model tests validate intended state-machine behavior; only adapter-backed
-  validator/devnet tests can validate the deployed bytecode.
+- Nothing happens automatically. After inactivity, a transaction signer must
+  submit `start_activation`; after grace, the beneficiary must submit `claim`.
+  There is no keeper or scheduler guarantee.
+- Solana cluster time is approximate and slot-driven. Boundary checks use the
+  on-chain `Clock`, so wall-clock passage does not guarantee immediate inclusion.
+- Inactivity does not make a vault immediately claimable. Grace begins only when
+  an activation transaction confirms.
+- `Claimable` is derived from `Grace`, `activation_started_at`, and the on-chain
+  clock. Indexers and UIs can be stale and are never authorization sources.
+- The owner retains the ability to check in, cancel activation, or close and
+  recover the vault until a beneficiary claim confirms. Competing owner and
+  beneficiary transactions are ordered by the cluster; there is no off-chain
+  reservation or fairness guarantee.
+- Changing the beneficiary or schedule is allowed only while `Active` and resets
+  inactivity. Depositing while `Grace` or derived `Claimable` is allowed but does
+  not reset any timer.
+- Claims and cancellations are whole-vault operations. There is no partial
+  claim, partial owner recovery, multisignature policy, beneficiary succession,
+  social recovery, or inheritance/legal-estate workflow.
 
-## Security non-claims
+## Assets and balances
 
-These artifacts are not an audit, formal verification, mainnet readiness review,
-or guarantee of fund safety. Before holding real value, the implementation needs
-source review, deterministic builds, program-upgrade authority disclosure,
-validator-backed adversarial tests, dependency review, and an independent audit.
+- SOL, SPL Token, and conventional Token-2022 transfers are public. Account
+  addresses, balances, transaction amounts, and timing are observable; UI
+  masking is not privacy.
+- Token-2022 program compatibility does not mean every extension is supported.
+  Mints needing extra transfer accounts, hooks, proofs, or confidential balance
+  handling are outside the contract.
+- Confidential Transfers are explicitly out of scope. No Vault V0 claim should
+  imply hidden balances or autonomous confidential settlement.
+- The beneficiary must have and supply a matching token destination owned by its
+  signer for token claims. Vault V0 does not create that destination during
+  claim.
+- A claim moves the entire spendable custody balance, including unsolicited
+  deposits. For SOL, the custody rent reserve remains until post-claim closure;
+  for tokens, token-account rent remains until closure.
+- Transaction fees, account rent, token economics, and extension-specific costs
+  can make small deposits uneconomic. A transferred token amount may not imply a
+  stable fiat value.
 
-## Confidential Transfers non-claim
+## Operations and security
 
-No result is asserted yet about a vault PDA releasing Token-2022 confidential
-balances without owner encryption secrets. The decisive experiment and pass/fail
-criteria are documented separately. Until it passes on a pinned toolchain and
-the transaction is inspected, the feature remains off and absent from the V0
-product promise.
+- RPC failure, congestion, expired blockhashes, depleted fee payers, beneficiary
+  key loss, or program bugs can delay or prevent activation, recovery, or claim.
+- Vault V0 does not discover beneficiaries, notify them, verify real-world
+  identity, store keys, rotate compromised keys automatically, or recover a lost
+  owner/beneficiary key.
+- Devnet is resettable and valueless. Devnet transactions demonstrate only the
+  tested deployment and toolchain, not mainnet readiness.
+- Model tests cannot validate PDA constraints, account ownership, CPI wiring,
+  transaction construction, rent behavior, concurrency, or deployed bytecode.
+  Validator/devnet tests must cover those properties.
+- Upgradeability is an operational trust assumption unless a specific deployed
+  program's upgrade authority is disclosed and independently verified.
+
+These artifacts are not an audit, formal verification, legal instrument,
+mainnet-readiness review, or guarantee of fund safety. Before holding real value,
+the program needs reproducible builds, deployed-binary verification, explicit
+upgrade-governance disclosure, adversarial validator tests, dependency review,
+incident procedures, and an independent security audit.
