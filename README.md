@@ -1,24 +1,49 @@
-# Transparent V0A Vault
+# Vault V0
 
-Anchor program implementing a transparent dead-man-switch custody vault for SOL, SPL Token, and Token-2022. Confidential transfers are intentionally out of scope.
+Vault V0 is an Anchor program for transparent, inactivity-based custody of SOL,
+SPL Tokens, and conventional Token-2022 assets. Confidential Transfers are out
+of scope.
 
-## Addressing and lifecycle
+## Contract summary
 
 - Vault PDA: `[b"vault", owner, vault_nonce.to_le_bytes()]`
 - Custody-authority PDA: `[b"authority", vault]`
 - Token custody account: `[b"custody", vault]`
-- `Claimable` is deliberately time-derived rather than persisted: a vault in `Grace` becomes claimable at `activation_started_at + grace_period`.
-- Persisted statuses are `Active`, `Grace`, `Claimed`, and `Cancelled`.
+- Persisted statuses: `Active`, `Grace`, `Claimed`, and `Cancelled`
+- Derived state: `Claimable` means a `Grace` vault for which
+  `now >= activation_started_at + grace_period`; it is never stored
 
-The minimum inactivity period is 120 seconds and the minimum grace period is 60 seconds. Maximums are ten years and one year respectively. All timestamp math is checked.
+An `Active` vault becomes activation-eligible after its inactivity period.
+Anyone may call `start_activation`, which records the current on-chain time and
+moves the vault into `Grace`. During `Grace`, the owner can check in or cancel
+activation; the owner can close and recover any open vault until a claim
+confirms. Once grace has elapsed, only the recorded beneficiary may claim. A
+successful claim transfers the entire spendable custody balance and persists
+`Claimed`.
 
-The canonical SOL entry points are `create_vault`, `deposit`, `claim`, and `close_vault`. Token custody uses parallel `*_token` entry points because Anchor requires materially different account validation and CPI account sets. After a claim, the owner may reclaim account rent with `close_claimed_vault` or `close_claimed_token_vault` but can never recover claimed assets.
+Vault creation and funding are separate program instructions. A client should
+bundle the matching create and deposit instructions into one user transaction
+so an intended funded vault is created atomically.
 
-Token-2022 support covers conventional transferable mints through Anchor's token interface. Mints requiring extra extension accounts (for example transfer hooks) are rejected by the underlying token program; confidential transfers are not a dependency.
+The minimum inactivity period is 120 seconds and the minimum grace period is 60
+seconds. Maximums are ten years and one year respectively. Timestamp arithmetic
+is checked.
 
-## Product experience
+SOL uses `create_vault`, `deposit`, `claim`, and `close_vault`; tokens use the
+parallel `*_token` instructions because their account validation and CPI account
+sets differ. Token-2022 support is limited to conventional transferable mints
+that work with the standard token-interface account set. Extensions requiring
+additional accounts or proof material, including transfer hooks and
+Confidential Transfers, are outside the Vault V0 contract.
 
-The Next.js app is isolated in `apps/web`; protocol-facing types and instruction builders live in `packages/sdk` and intentionally do not depend on an Anchor IDL yet.
+See [the architecture contract](docs/architecture.md) for the complete lifecycle,
+instruction authorities, state requirements, and custody rules.
+
+## Product prototype
+
+The Next.js prototype is in `apps/web`; protocol-facing types and builders are
+in `packages/sdk`. They are prototypes and are not the canonical contract. The
+program and `docs/architecture.md` define Vault V0 behavior.
 
 ```bash
 npm install
@@ -28,8 +53,6 @@ npm run typecheck
 npm run build
 ```
 
-The UI uses an injected wallet abstraction. Without one, **Demo wallet** provides deterministic local transaction states. Demo timers are clearly labeled simulations; production vault periods should be measured in months or years.
-
 ## Development
 
 ```sh
@@ -38,4 +61,5 @@ cargo check --workspace --features vault/idl-build
 bash scripts/check-integration-artifacts.sh
 ```
 
-Architecture notes, limitations, devnet runbooks, lifecycle fixtures, and demo scripts are available in `docs/`, `scripts/`, and `test-support/`.
+Architecture, limitations, the devnet runbook, lifecycle fixtures, and the demo
+script are in `docs/`, `scripts/`, and `test-support/`.

@@ -1,22 +1,65 @@
-id	phase	expected	assertion
-create_valid	create	pass	state and custody are initialized atomically
-create_duplicate	create	fail	existing PDA cannot be reinitialized
-create_zero_amount	create	fail	zero-value vault is rejected
-create_past_deadline	create	fail	deadline must be in the future at creation
-create_overflow_deadline	create	fail	timestamp conversion cannot wrap
-release_one_second_early	release	fail	vault and recipient balances are unchanged
-release_at_deadline	release	pass	boundary uses now greater-than-or-equal unlock_at
-release_by_depositor	release	pass	depositor can trigger fixed-recipient payout
-release_by_recipient	release	pass	recipient can trigger payout
-release_by_third_party	release	pass	unrelated signer can trigger fixed-recipient payout
-release_wrong_recipient	release	fail	destination substitution is rejected
-release_wrong_vault	release	fail	PDA seed or owner mismatch is rejected
-release_wrong_clock	release	fail	fake clock account is rejected
-release_wrong_system_program	release	fail	program substitution is rejected
-release_missing_signer	release	fail	transaction caller requirements are enforced
-release_replay	release	fail	second release cannot move value
-release_after_close_recreate	release	fail	closed address cannot be abused to replay old state
-failed_release_atomicity	release	fail	failure changes no vault state or value recipient balance
-unsolicited_lamports	balance_policy	policy	behavior matches documented recorded-principal or whole-balance policy
-concurrent_release	release	one_pass	exactly one of two competing releases moves value
-rpc_client_time_spoof	release	fail	client-supplied time cannot authorize release
+id	instruction_or_phase	expected	assertion
+setup_sol_atomic	create_vault+deposit	pass	separate instructions share one transaction and finish Active with funded SOL custody
+setup_spl_atomic	create_token_vault+deposit_token	pass	separate instructions share one transaction and finish Active with funded SPL custody
+setup_token_2022_atomic	create_token_vault+deposit_token	pass	conventional Token-2022 mint uses its matching token program
+setup_deposit_failure_atomic	create+deposit	fail	failed deposit rolls back creation in the bundled transaction
+create_duplicate	create_vault	fail	existing vault PDA cannot be reinitialized
+create_same_owner_beneficiary	create_vault	fail	owner cannot also be beneficiary
+create_minimum_schedule	create_vault	pass	120-second inactivity and 60-second grace are accepted
+create_inactivity_below_minimum	create_vault	fail	inactivity below 120 seconds is rejected
+create_grace_below_minimum	create_vault	fail	grace below 60 seconds is rejected
+create_schedule_above_maximum	create_vault	fail	periods above their documented maxima are rejected
+create_schedule_overflow	create_vault	fail	checked schedule arithmetic cannot wrap
+deposit_zero	deposit	fail	zero-value deposit is rejected
+deposit_non_owner	deposit	fail	only the stored owner can deposit
+deposit_active	deposit	pass	owner can add value while Active without resetting inactivity
+deposit_grace	deposit	pass	owner can add value in Grace without resetting activation
+deposit_claimable	deposit	pass	owner can add value while derived Claimable without resetting activation
+deposit_claimed	deposit	fail	claimed vault cannot accept a program deposit
+deposit_token_wrong_mint	deposit_token	fail	source custody and stored mint must match
+deposit_token_wrong_program	deposit_token	fail	mint and accounts must use the supplied matching token program
+activation_one_second_early	start_activation	fail	state and activation time remain unchanged before inactivity boundary
+activation_at_boundary	start_activation	pass	boundary uses now greater-than-or-equal last_check_in plus inactivity
+activation_by_unrelated_signer	start_activation	pass	any signer can move eligible Active vault to Grace
+activation_missing_signer	start_activation	fail	activation starter must sign the transaction
+activation_repeat	start_activation	fail	Grace vault cannot be activated again
+check_in_active	check_in	pass	owner refreshes last_check_in and remains Active
+check_in_grace	check_in	pass	owner returns Grace to Active and clears activation time
+check_in_claimable	check_in	pass	owner returns derived Claimable to Active before claim
+check_in_non_owner	check_in	fail	non-owner cannot reset the vault
+check_in_claimed	check_in	fail	claimed vault cannot return to Active
+cancel_activation_grace	cancel_activation	pass	owner returns Grace to Active and refreshes inactivity
+cancel_activation_claimable	cancel_activation	pass	owner can cancel after grace until claim confirms
+cancel_activation_active	cancel_activation	fail	cancel activation requires persisted Grace
+cancel_activation_non_owner	cancel_activation	fail	non-owner cannot cancel activation
+update_beneficiary_active	update_beneficiary	pass	owner changes beneficiary and resets inactivity while Active
+update_beneficiary_to_owner	update_beneficiary	fail	owner cannot become beneficiary
+update_beneficiary_grace	update_beneficiary	fail	beneficiary cannot change outside Active
+update_schedule_active	update_schedule	pass	owner changes valid periods and resets inactivity while Active
+update_schedule_invalid	update_schedule	fail	invalid schedule is rejected without resetting state
+update_schedule_grace	update_schedule	fail	schedule cannot change outside Active
+claim_without_activation	claim	fail	Active vault is not claimable even after inactivity
+claim_one_second_before_grace	claim	fail	Grace vault remains unchanged before grace boundary
+claim_at_grace_boundary	claim	pass	beneficiary can claim at activation_started_at plus grace_period
+claim_by_non_beneficiary	claim	fail	activation starter and other signers cannot claim
+claim_token_wrong_destination	claim_token	fail	destination token account must be owned by stored beneficiary
+claim_token_wrong_mint_or_program	claim_token	fail	custody destination mint and token program must match stored asset
+claim_sol_entire_spendable_balance	claim	pass	all custody lamports above rent reserve move to beneficiary
+claim_token_entire_balance	claim_token	pass	entire custody token amount moves to beneficiary destination
+claim_empty_custody	claim	fail	empty vault cannot become Claimed
+claim_replay	claim	fail	second claim cannot move value
+concurrent_claim	claim	one_pass	exactly one competing beneficiary claim moves value
+close_active	close_vault	pass	owner recovers entire spendable balance before claim
+close_grace	close_vault	pass	owner recovers entire spendable balance during Grace
+close_claimable	close_vault	pass	owner recovers entire spendable balance while derived Claimable
+close_non_owner	close_vault	fail	non-owner cannot recover or close vault
+close_claimed_with_open_close	close_vault	fail	unclaimed close instruction cannot recover claimed assets
+close_claimed_sol_rent_only	close_claimed_vault	pass	empty post-claim custody and state close to owner for rent
+close_claimed_sol_nonempty	close_claimed_vault	fail	post-claim SOL custody must contain only required rent
+close_claimed_token_empty	close_claimed_token_vault	pass	empty post-claim token custody and state close to owner
+close_claimed_token_nonempty	close_claimed_token_vault	fail	post-claim token custody amount must be zero
+recovery_claim_race_owner_first	concurrency	pass	confirmed owner recovery prevents later claim
+recovery_claim_race_beneficiary_first	concurrency	pass	confirmed beneficiary claim prevents later owner recovery
+derived_claimable_not_persisted	inspect	pass	account status remains Grace when time-derived Claimable is true
+client_time_spoof	all_timed	fail	client-supplied time cannot authorize activation or claim
+account_substitution	all	fail	vault custody owner beneficiary mint and program constraints reject substitution

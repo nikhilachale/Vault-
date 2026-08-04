@@ -1,56 +1,79 @@
-# Three-minute V0 demo script
+# Vault V0 three-minute demo
 
-Use a pre-funded devnet setup and a vault whose deadline is roughly 90 seconds
-after the talk begins. Keep terminal output and explorer links ready; do not
-claim privacy or mainnet readiness.
+Prepare two devnet SOL vaults and save all signatures before presenting:
 
-## 0:00–0:30 — Promise
+- Vault A is `Active` and already activation-eligible.
+- Vault B is `Grace` and will be derived `Claimable` before its segment.
 
-“This is a time-locked SOL vault. The depositor chooses a recipient and an
-on-chain deadline. After that deadline anyone can trigger delivery, but nobody
-can redirect it.”
+Both must use the same reviewed deployment and the minimum accepted demo periods
+(120-second inactivity, 60-second grace). This preparation avoids pretending a
+three-minute talk can compress on-chain time. Keep RPC inspection output and a
+backup endpoint ready. Do not claim mainnet readiness or privacy.
 
-Show the deployment evidence: devnet cluster, program ID, vault PDA, depositor,
-recipient, unlock timestamp, and amount.
+## 0:00–0:30 — Contract and atomic setup
 
-## 0:30–1:05 — Lock and inspect
+“Vault V0 holds assets while the owner is active. Inactivity allows anyone to
+start activation, then grace gives the owner a final recovery window. After
+grace, only the recorded beneficiary can claim.”
 
-Show the successful create/fund signature and inspect the vault state through
-RPC. Point out that the recipient did not need to sign and that authorization is
-enforced by the program, not the page.
+Show one setup transaction. Inspect it to prove it contains the separate
+`create_vault` and `deposit` instructions in that order and has one signature.
+Show `Active`, owner, beneficiary, custody PDA, funded balance, inactivity
+period, and grace period through RPC.
 
-## 1:05–1:35 — Adversarial early call
+## 0:30–1:10 — Permissionless activation, owner control
 
-Use the separate third-party caller keypair to submit release before the
-deadline. Show that the transaction fails and that vault state and recipient
-balance are unchanged (excluding the caller's fee).
+Inspect Vault A and show that
+`Clock.unix_timestamp >= last_check_in + inactivity_period`. Use an unrelated
+signer to call `start_activation`.
 
-“Client clocks are irrelevant; the program checks Solana's Clock sysvar.”
+“The starter can advance the state but cannot redirect or claim the assets.”
 
-## 1:35–2:25 — Permissionless release
+Require confirmed `Grace` and a recorded `activation_started_at`. Then have the
+owner call `cancel_activation`; require `Active`, a refreshed `last_check_in`,
+and no activation time. Point out that an owner check-in would also return an
+open vault to `Active`.
 
-Once RPC reports the deadline reached, submit release from the same third-party
-caller. Show the confirmed signature, recipient balance increase, and
-released/closed vault state.
+## 1:10–1:45 — Derived Claimable and authority rejection
 
-“The caller paid the fee and triggered progress, but the stored recipient got the
-funds.”
+Inspect Vault B. Show persisted `Grace`, then calculate the labelled derived
+view from its activation time, grace period, and the on-chain clock. There must
+be no persisted `Claimable` enum value.
+
+Attempt `claim` with the unrelated signer and require signer/beneficiary
+rejection with unchanged vault and beneficiary balances.
+
+“Anyone can start activation; only this stored beneficiary can claim.”
+
+## 1:45–2:25 — Beneficiary claim and whole balance
+
+Record Vault B's spendable custody balance, including any deliberate extra
+deposit. Submit `claim` signed by the beneficiary. Show the confirmed signature,
+persisted `Claimed`, `claimed_at`, and the beneficiary increase equal to the
+entire pre-claim spendable custody balance.
+
+For SOL, explain that the custody rent reserve remains until the owner closes
+the empty post-claim accounts. Do not describe rent as claimable principal.
 
 ## 2:25–2:45 — Replay defense
 
-Submit release again. Show the expected failure and unchanged recipient balance.
+Submit `claim` again as the beneficiary. Require failure and no further value
+movement. If time permits, show the owner closing the empty post-claim accounts
+and receiving only rent.
 
 ## 2:45–3:00 — Boundaries
 
-“This is devnet V0: public SOL, no cancellation, no guaranteed scheduler, and not
-an audit. Confidential Transfers are a separate feature-flagged experiment. We
-will only claim that path if a pinned devnet test proves a PDA-controlled vault
-can release without an owner's encryption secrets.”
+“Vault V0 supports public SOL, SPL Token, and conventional Token-2022 transfers.
+It has no automatic scheduler, and owner recovery remains possible until claim.
+This devnet demonstration is not an audit. Confidential Transfers are out of
+scope.”
 
-## Demo recovery
+## Recovery rules
 
-- If confirmation stalls, show the previously saved signature and verify state
-  via a second RPC endpoint.
-- If the deadline is missed early, use a second pre-seeded vault.
-- If an expected rejection succeeds, stop; do not narrate around a security
-  failure.
+- If confirmation stalls, inspect the saved signature and state through the
+  backup RPC endpoint.
+- If Vault A is not activation-eligible or Vault B is not claimable, switch to a
+  separately prepared vault; never fake or backdate on-chain time.
+- If setup contains only one instruction, a non-beneficiary claim succeeds, the
+  owner cannot recover before claim, or the payout is not the entire spendable
+  balance, stop the demo and record a protocol blocker.
