@@ -1,4 +1,23 @@
 "use client";
-import { useState } from "react";import { useWallet } from "@/components/wallet";import { TransactionStatus,TxState } from "@/components/transaction";
-export default function Claim(){const wallet=useWallet();const [found,setFound]=useState(false),[tx,setTx]=useState<TxState>("idle");async function claim(){if(!wallet.connected){await wallet.connect();return}setTx("signing");try{await new Promise(r=>setTimeout(r,600));setTx("confirming");await wallet.transact("Claim vault");setTx("success")}catch{setTx("error")}}
-return <main className="claim"><section><div className="eyebrow">Beneficiary access</div><h1>A vault was<br/><em>left for you.</em></h1><p>Connect the beneficiary wallet to find vaults assigned to it. Still Here cannot identify you, recover keys, or redirect funds.</p>{!found?<div className="lookup"><span>◎</span><h2>Check your wallet</h2><p>We’ll read public on-chain accounts associated with the connected address.</p><button className="button primary" onClick={async()=>{if(!wallet.connected)await wallet.connect();setFound(true)}}>{wallet.connected?"Find my vaults":"Connect demo wallet"}</button></div>:<div className="claim-card"><div className="status-top"><span className="tag amber">CLAIMABLE</span><span>Vault 8xKe…Pq2m</span></div><h2>2.50 <small>SOL</small></h2><p>The owner’s selected inactivity period has elapsed without a confirmed check-in. This address is authorized to claim.</p><div className="review"><div><span>Beneficiary</span><b>7vAU…H5Z</b></div><div><span>Eligible since</span><b>Aug 3, 2026</b></div><div><span>Destination</span><b>Connected wallet</b></div></div><button className="button primary wide" onClick={claim}>{wallet.connected?"Claim 2.50 SOL":"Connect wallet to claim"} →</button><TransactionStatus state={tx} success="Claim confirmed. The assets were sent to your wallet." error="Nothing moved. Check the connected address and try again." onClose={()=>setTx("idle")}/></div>}</section><aside><span className="tag">Before you claim</span><h2>What happens next</h2><ol><li><b>Verify</b><span>Your wallet proves it matches the beneficiary address.</span></li><li><b>Approve</b><span>You sign a claim instruction. Still Here never sees your keys.</span></li><li><b>Receive</b><span>The program transfers eligible assets to your wallet.</span></li></ol><div className="notice">A claim is irreversible. Confirm the destination and independently verify the program before signing.</div></aside></main>}
+
+import { VaultCard } from "@/components/chain-state";
+import { useVaults, unavailableMessage } from "@/hooks/use-vaults";
+
+export default function Claim() {
+  const state = useVaults();
+  const assigned = state.address ? state.vaults.filter((vault) => vault.beneficiary === state.address) : [];
+  return <main className="claim">
+    <section>
+      <div className="eyebrow">Beneficiary access · {state.config.cluster}</div>
+      <h1>Vaults assigned<br /><em>to your wallet.</em></h1>
+      <p>Connect the recorded beneficiary wallet to discover assignments. A vault becomes claimable only after someone starts activation and its full on-chain grace period elapses.</p>
+      {!state.connected && <div className="lookup"><span>◎</span><h2>Check your wallet</h2><p>We’ll read public program accounts associated with the connected address. No keys leave your wallet.</p><button className="button primary" onClick={() => void state.connect()}>Connect wallet</button></div>}
+      {state.connected && !state.sdkReady && <div className="integration-state"><h2>On-chain client not available</h2><p>{unavailableMessage(state.error)}</p></div>}
+      {state.connected && state.sdkReady && state.loading && state.chainUnixTime === null && <div className="lookup"><span className="loader" /><h2>Discovering assignments…</h2></div>}
+      {state.connected && state.sdkReady && state.error && <div className="notice amber" role="alert">{state.error}</div>}
+      {state.connected && state.sdkReady && !state.loading && assigned.length === 0 && <div className="lookup"><span>◇</span><h2>No assigned vaults found</h2><p>Nothing was returned for this beneficiary on the selected cluster.</p></div>}
+      {state.chainUnixTime !== null && assigned.map((vault) => <VaultCard key={vault.address} vault={vault} chainUnixTime={state.chainUnixTime!} observedAt={state.observedAt} wallet={state.address!} client={state.client!} config={state.config} refresh={state.refresh} />)}
+    </section>
+    <aside><span className="tag">Two-stage protection</span><h2>What happens before a claim</h2><ol><li><b>Activate</b><span>After inactivity elapses, any signer may start grace. The starter never receives funds.</span></li><li><b>Grace</b><span>The owner has the full configured grace period to recover and restart the timer.</span></li><li><b>Claim</b><span>After grace, only the recorded beneficiary can sign and receive the assets.</span></li></ol><div className="notice">The program reads Solana’s Clock sysvar for every lifecycle transition. Dates displayed here are informational.</div></aside>
+  </main>;
+}
