@@ -24,7 +24,12 @@ Historical discovery must account for closed cancelled vault accounts (for examp
 
 ## Program dependencies
 
-The UI models the currently implemented program lifecycle: persisted `Active`, `Grace`, `Claimed`, and `Cancelled`, with `activation-eligible` derived when inactivity elapses and `claimable` derived when grace elapses. These labels use the SDK-provided chain timestamp for presentation. Only the program’s Solana Clock checks authorize a transaction.
+The UI models the currently implemented program lifecycle: persisted `Active`,
+`Grace`, and `Claimed`, with `activation-eligible` derived when inactivity
+elapses and `claimable` derived when grace elapses. `Cancelled` is an indexed
+close-event history label, not persisted account state. These labels use the
+SDK-provided chain timestamp for presentation. Only the program’s Solana Clock
+checks authorize a transaction.
 
 Set configuration with `.env.local` based on `.env.example`, or choose a cluster/RPC in the header. The configured program ID must actually be deployed on that cluster.
 

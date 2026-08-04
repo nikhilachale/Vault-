@@ -3,8 +3,10 @@
   "states": [
     "Active",
     "Grace",
-    "Claimed",
-    "Cancelled"
+    "Claimed"
+  ],
+  "terminal_outcomes": [
+    "Closed"
   ],
   "instructions": [
     "check_in",

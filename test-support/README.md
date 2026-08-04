@@ -8,9 +8,11 @@ state-machine oracle for its core transitions.
 python3 test-support/lifecycle_model.py
 ```
 
-The model distinguishes persisted `Active`, `Grace`, `Claimed`, and `Cancelled`
-from derived activation eligibility and `Claimable`. It also exercises owner
-recovery versus beneficiary claim ordering and whole-balance movement.
+The model distinguishes persisted `Active`, `Grace`, and `Claimed` from derived
+activation eligibility and `Claimable`. It uses `Closed` as a terminal model
+outcome after the program account is closed; an indexed `Cancelled` history
+label comes from the close event rather than account state. It also exercises
+owner recovery versus beneficiary claim ordering and whole-balance movement.
 
 The oracle cannot validate PDA derivation, Anchor account constraints, token CPI
 wiring, rent, real concurrency, transaction atomicity, or deployed bytecode. An

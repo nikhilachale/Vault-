@@ -55,8 +55,17 @@ if [[ "$mode" == unavailable ]]; then
 fi
 
 if [[ "$mode" == rust-sbf ]]; then
+  command -v solana >/dev/null 2>&1 || {
+    printf 'integration setup error: Solana CLI 2.3.0 is required\n' >&2
+    exit 2
+  }
   command -v cargo-build-sbf >/dev/null 2>&1 || {
     printf 'integration setup error: Solana CLI 2.3.0 with cargo-build-sbf is required\n' >&2
+    exit 2
+  }
+  solana_version="$(solana --version)"
+  [[ "$solana_version" == *"2.3.0"* ]] || {
+    printf 'integration setup error: expected Solana CLI 2.3.0, got %s\n' "$solana_version" >&2
     exit 2
   }
 
@@ -66,13 +75,17 @@ if [[ "$mode" == rust-sbf ]]; then
     if find "$program_dir/tests" -type f -name '*.rs' -print -quit 2>/dev/null | grep -q .; then
       found_manifest=true
       cargo build-sbf --manifest-path "$manifest" -- --locked
+      for test_file in "$program_dir"/tests/*.rs; do
+        [[ -f "$test_file" ]] || continue
+        test_target="$(basename "$test_file" .rs)"
+        cargo test --manifest-path "$manifest" --test "$test_target" --locked
+      done
     fi
   done
   if [[ "$found_manifest" != true ]]; then
     printf 'integration setup error: no program manifest matched the detected Rust tests\n' >&2
     exit 2
   fi
-  cargo test --workspace --tests --locked
   exit 0
 fi
 
@@ -82,6 +95,16 @@ command -v anchor >/dev/null 2>&1 || {
 }
 command -v solana-test-validator >/dev/null 2>&1 || {
   printf 'integration setup error: Solana CLI 2.3.0 with solana-test-validator is required\n' >&2
+  exit 2
+}
+anchor_version="$(anchor --version)"
+[[ "$anchor_version" == *"0.32.1"* ]] || {
+  printf 'integration setup error: expected Anchor CLI 0.32.1, got %s\n' "$anchor_version" >&2
+  exit 2
+}
+solana_version="$(solana --version)"
+[[ "$solana_version" == *"2.3.0"* ]] || {
+  printf 'integration setup error: expected Solana CLI 2.3.0, got %s\n' "$solana_version" >&2
   exit 2
 }
 

@@ -14,7 +14,7 @@ release.
 | Rust unit tests | `cargo test --workspace --lib --locked` | A Rust unit/invariant test failed. |
 | Validator-backed program integration | `npm run quality:integration` | An SBF build or validator-backed lifecycle/security scenario failed. |
 | SDK | `npm run test -w @vault/sdk`, typecheck, and build | SDK behavior, types, or package output regressed. |
-| Web | SDK build, then web typecheck and production build | The application does not compile as a production consumer. |
+| Web | SDK build, then web tests, typecheck, and production build | Application behavior or its production SDK consumer regressed. |
 | Docs/lifecycle | `npm run quality` | Program metadata, canonical lifecycle contract, docs, fixtures, or safe demo checks disagree. |
 | Generated IDL | `npm run quality:idl` | The SDK's canonical JSON or generated TypeScript differs from Anchor's interface. |
 

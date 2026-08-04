@@ -154,7 +154,7 @@ class Vault:
             raise VaultError("owner signature required")
         amount = self.spendable_balance
         self.spendable_balance = 0
-        self.status = "Cancelled"
+        self.status = "Closed"
         self.closed = True
         return amount
 
@@ -282,7 +282,7 @@ class Lifecycle(unittest.TestCase):
             vault.deposit("alice", 777)
             self.assertEqual(50_777, vault.recover_and_close("alice"))
             self.assertTrue(vault.closed)
-            self.assertEqual("Cancelled", vault.status)
+            self.assertEqual("Closed", vault.status)
 
     def test_claim_moves_entire_balance_once(self):
         vault = self.grace_vault()
