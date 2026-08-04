@@ -1,0 +1,26 @@
+id	coverage
+pda_derivation	canonical owner/nonce vault, authority, and token-custody seeds
+versioned_sizing	exact V0 vault and SOL custody data lengths
+create_deposit_separation	creation initializes rent-only/empty custody; deposit is distinct
+duplicate_create_atomicity	reinitialization fails without custody mutation
+zero_deposit_atomicity	zero SOL and token deposits fail without balance mutation
+timing_inactivity_boundary	activation fails at boundary minus one and succeeds at boundary
+permissionless_activation	unrelated signed caller can start eligible activation
+grace_check_in	owner check-in returns Grace to Active and clears activation
+grace_cancel	owner cancellation returns Grace to Active and resets inactivity
+active_updates	owner beneficiary/schedule changes reset inactivity
+claim_grace_boundary	claim fails at boundary minus one and succeeds at boundary
+beneficiary_only_claim	beneficiary signature and stored destination are enforced
+owner_recovery	owner can close/recover during Active, Grace, or derived Claimable
+whole_sol_balance	claim moves deposits plus unsolicited spendable SOL
+sol_rent_policy	custody rent remains until claimed-account closure
+sol_late_balance	SOL received after claim is swept to beneficiary during close
+spl_token_flow	legacy SPL deposit, full claim, replay guard, late sweep, and close
+token_2022_flow	extensionless Token-2022 deposit, full claim, late sweep, and close
+token_2022_extensions	ordinary unsupported extensions fail creation atomically
+confidential_transfer	ConfidentialTransferMint fails creation atomically
+substitution_attacks	beneficiary, custody PDA, destination, system/token program substitutions fail
+failure_invariants	negative cases preserve vault data and custody/recipient balances
+replay	second claim fails and cannot move value
+concurrency	distinct caller/blockhash claims produce exactly one value-moving success
+closure_rent_recovery	state and custody close; asset rent returns only through authorized paths
