@@ -6,7 +6,12 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-vault = "VaU1t11111111111111111111111111111111111111"
+vault = "FZZw4RRPKjLyizaPsC3drWqEwuhqacktgGRofnqru495"
+
+# Canonical V0 address. Keep the deployment keypair outside version control and
+# run `anchor keys sync` before any deployment; CI verifies this matches declare_id!.
+[programs.devnet]
+vault = "FZZw4RRPKjLyizaPsC3drWqEwuhqacktgGRofnqru495"
 
 [provider]
 cluster = "Localnet"
