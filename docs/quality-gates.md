@@ -46,11 +46,11 @@ evidence** and must not be represented as an integration-test pass. Missing
 tools, validator startup failures, skipped or missing lifecycle scenario IDs,
 and test failures are hard failures.
 
-The inherited fixed-deadline Python model predates the canonical inactivity →
-permissionless activation → grace → beneficiary-only claim lifecycle. CI does
-not execute that model as release evidence. The contract-alignment stream must
-replace or realign it before the final full-matrix rebase; the canonical
-cross-file assertions in this branch live in `quality/v0-lifecycle.json`.
+The dependency-free Python model and lifecycle inventory encode the canonical
+inactivity → permissionless activation → grace → beneficiary-only claim
+lifecycle. They remain implementation-neutral evidence: the canonical
+cross-file assertions in this branch live in `quality/v0-lifecycle.json`, and
+only the validator-backed adapter can provide deployed-program evidence.
 
 ## Local prerequisites
 

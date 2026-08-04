@@ -109,7 +109,12 @@ if missing_invariants:
 tsv_path = ROOT / "test-support/lifecycle-cases.tsv"
 with tsv_path.open(encoding="utf-8", newline="") as handle:
     rows = list(csv.DictReader(handle, delimiter="\t"))
-if not rows or list(rows[0]) != ["id", "phase", "expected", "assertion"]:
+if not rows or list(rows[0]) != [
+    "id",
+    "instruction_or_phase",
+    "expected",
+    "assertion",
+]:
     fail("lifecycle inventory header is invalid")
 ids = [row["id"].strip() for row in rows]
 if any(not scenario_id for scenario_id in ids) or len(ids) != len(set(ids)):
