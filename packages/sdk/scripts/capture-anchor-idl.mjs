@@ -44,8 +44,9 @@ const idl = convertModulePaths({
   errors: values.errors,
   types: [...values.types.values()],
 });
+if (idl.constants.length === 0) delete idl.constants;
 for (const key of ["accounts", "constants", "events", "instructions", "types"]) {
-  idl[key].sort((left, right) => left.name.localeCompare(right.name));
+  if (Array.isArray(idl[key])) idl[key].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 const output = resolve(packageDirectory, destination);

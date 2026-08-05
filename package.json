@@ -1,1 +1,22 @@
-{"name":"still-here-vault","private":true,"workspaces":["apps/*","packages/*"],"scripts":{"dev":"npm run dev -w @vault/web","build":"npm run build -w @vault/sdk && npm run build -w @vault/web","test":"npm run test -w @vault/sdk && npm run test -w @vault/web","typecheck":"npm run typecheck -w @vault/sdk && npm run typecheck -w @vault/web"},"engines":{"node":">=20"}}
+{
+  "name": "still-here-vault",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @vault/web",
+    "build": "npm run build -w @vault/sdk && npm run build -w @vault/web",
+    "test": "npm run test -w @vault/sdk && npm run test -w @vault/web",
+    "typecheck": "npm run typecheck -w @vault/sdk && npm run build -w @vault/sdk && npm run typecheck -w @vault/web",
+    "quality": "npm run quality:docs && npm run quality:lifecycle",
+    "quality:docs": "python3 scripts/check-docs-lifecycle.py",
+    "quality:lifecycle": "bash scripts/check-integration-artifacts.sh",
+    "quality:integration": "bash scripts/run-anchor-integration-tests.sh",
+    "quality:idl": "bash scripts/check-idl-drift.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

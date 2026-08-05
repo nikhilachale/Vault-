@@ -949,7 +949,6 @@ export type Vault = {
       }
     }
   ],
-  "constants": [],
   "events": [
     {
       "discriminator": [

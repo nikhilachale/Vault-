@@ -1,0 +1,131 @@
+name: Quality gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  rust:
+    name: Rust fmt, Clippy, and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Run Rust unit tests
+        run: cargo test --workspace --lib --locked
+
+  sdk:
+    name: SDK tests, typecheck, and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test -w @vault/sdk
+      - run: npm run typecheck -w @vault/sdk
+      - run: npm run build -w @vault/sdk
+
+  web:
+    name: Web tests, typecheck, and production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build SDK dependency
+        run: npm run build -w @vault/sdk
+      - run: npm run test -w @vault/web
+      - run: npm run typecheck -w @vault/web
+      - run: npm run build -w @vault/web
+
+  lifecycle:
+    name: Docs and lifecycle consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/check-docs-lifecycle.py
+      - run: bash scripts/check-integration-artifacts.sh
+
+  idl:
+    name: Generated Anchor IDL drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain
+      - name: Verify generated IDL
+        run: bash scripts/check-idl-drift.sh
+
+  anchor-integration:
+    name: Validator-backed program integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect validator-backed suite
+        id: integration
+        run: bash scripts/run-anchor-integration-tests.sh --probe
+      - name: Record unavailable suite
+        if: steps.integration.outputs.supported != 'true'
+        run: |
+          echo '### Anchor/local-validator integration' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Not configured on this baseline. This successful capability check is not release evidence.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Solana 2.3.0
+        if: steps.integration.outputs.supported == 'true'
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v2.3.0/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install Anchor version manager
+        if: steps.integration.outputs.mode == 'anchor'
+        run: cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 avm --locked --force
+      - name: Install pinned Anchor CLI
+        if: steps.integration.outputs.mode == 'anchor'
+        run: |
+          avm install 0.32.1
+          avm use 0.32.1
+      - uses: actions/setup-node@v4
+        if: steps.integration.outputs.mode == 'anchor'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install JavaScript dependencies
+        if: steps.integration.outputs.mode == 'anchor'
+        run: npm ci
+      - name: Run validator-backed suite
+        if: steps.integration.outputs.supported == 'true'
+        run: bash scripts/run-anchor-integration-tests.sh

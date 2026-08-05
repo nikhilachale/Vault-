@@ -48,19 +48,19 @@ instructions=(
   close_claimed_token_vault
 )
 for instruction in "${instructions[@]}"; do
-  rg -q "\`$instruction" docs/architecture.md || {
+  grep -Fq "\`$instruction" docs/architecture.md || {
     printf 'instruction missing from architecture table: %s\n' "$instruction" >&2
     exit 1
   }
 done
 
-if rg -n -i '(deadline|unlock_at|time-locked|depositor|recipient|Transparent V0A|Still Here)' \
+if grep -REni '(deadline|unlock_at|time-locked|depositor|recipient|Transparent V0A|Still Here)' \
   README.md docs test-support scripts/seed-devnet-demo.sh; then
   printf 'obsolete contract language found\n' >&2
   exit 1
 fi
 
-if rg -n '(mainnet-beta|VAULT_ENABLE_CONFIDENTIAL_TRANSFERS=1)' scripts/seed-devnet-demo.sh; then
+if grep -En '(mainnet-beta|VAULT_ENABLE_CONFIDENTIAL_TRANSFERS=1)' scripts/seed-devnet-demo.sh; then
   printf 'unsafe demo configuration found\n' >&2
   exit 1
 fi

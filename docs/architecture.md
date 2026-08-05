@@ -50,12 +50,11 @@ The vault account stores:
 - `created_at` and `last_check_in`;
 - `inactivity_period` and `grace_period`;
 - optional `activation_started_at` and `claimed_at`; and
-- one status enum value: `Active`, `Grace`, `Claimed`, or `Cancelled`.
+- one status enum value: `Active`, `Grace`, or `Claimed`.
 
-`Cancelled` is assigned by an owner close/recovery instruction immediately
-before that same instruction closes the vault account. A successful close leaves
-no surviving vault account with `Cancelled`; `cancel_activation` instead returns
-the vault to `Active`.
+An owner close/recovery emits `VaultCancelled` and closes the vault account.
+`Cancelled` may therefore be used as an indexed-history label, but is not a
+persisted status. `cancel_activation` instead returns the open vault to `Active`.
 
 `Claimable` is a derived view, not a persisted status:
 
